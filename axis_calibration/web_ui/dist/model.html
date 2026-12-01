@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GS 三维空间选轴</title><link rel="stylesheet" href="/style.css"></head>
+<body>
+  <header class="app-header">
+    <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 24V7m0 17h17M8 24l12-12" fill="none" stroke="currentColor" stroke-width="2.5"/><circle cx="8" cy="24" r="3" fill="currentColor"/></svg><div><strong>GS 三维空间选轴</strong><span id="sp-scene">正在读取模型…</span></div></div>
+    <nav class="tabs"><a class="tab active" href="/">三维模型</a><a class="tab" href="/photos">RGB 辅助标注</a></nav>
+    <div class="header-actions"><span id="sp-save" role="status">读取三维选点</span><button class="button secondary" id="sp-export" type="button">导出选点</button><button class="button primary" id="sp-apply" type="button" disabled>应用坐标轴并验证 ↗</button></div>
+  </header>
+  <div class="message" id="sp-message" role="alert" hidden></div>
+  <main class="spatial-workspace">
+    <section class="spatial-stage">
+      <div class="image-heading"><div><span class="eyebrow">自由三维视图 · 原模型坐标</span><h1 id="sp-title">加载 GS 模型</h1></div><span class="muted small" id="sp-model-info"></span></div>
+      <div class="model-toolbar"><button class="button secondary selected" id="sp-orbit" type="button">旋转观察</button><button class="button secondary" id="sp-reset" type="button">重置视角</button><div class="model-presets"><button data-view="front" type="button">正视</button><button data-view="side" type="button">侧视</button><button data-view="top" type="button">俯视</button><button data-view="oblique" type="button">斜视</button></div><label class="small muted">质量 <select id="sp-quality"><option value="640">流畅</option><option value="960" selected>标准</option><option value="1280">清晰</option></select></label></div>
+      <div class="model-inspection">
+        <label>显示 <select id="sp-appearance"><option value="solid">实体选点</option><option value="inspect">半透明检查</option></select></label>
+        <label class="opacity-control">不透明度 <input id="sp-opacity" type="range" min="1" max="100" step="1" value="12" disabled><output id="sp-opacity-value" for="sp-opacity">12%</output></label>
+        <label>透视 <select id="sp-perspective"><option value="original">原始镜头</option><option value="35">柔和 35°</option><option value="60">明显 60°</option></select></label>
+        <label class="check"><input id="sp-bounds" type="checkbox">中心参考框</label>
+      </div>
+      <p class="small muted inspection-note" id="sp-inspection-note">半透明检查可观察内部位置；切换斜视、侧视或俯视，核对原点是否居中。</p>
+      <div class="canvas-wrap model-canvas-wrap" id="sp-wrap"><canvas id="sp-canvas" tabindex="0" aria-label="可旋转的 GS 模型，点击选取三维点"></canvas><div class="canvas-empty" id="sp-loading">正在加载模型，首次渲染需要几秒…</div><div class="canvas-hint" id="sp-hint">先旋转观察，再选择右侧的原点 O</div><div class="canvas-bottom"><span id="sp-coordinate">GS 三维模型</span><span id="sp-render-state">等待加载</span></div></div>
+      <div class="image-footer"><span>左键拖动旋转 · 右键 / Shift 拖动平移 · 滚轮缩放 · 轻点选择当前参考点</span><a class="text-button" href="#sp-results">查看坐标与验证图 ↓</a></div>
+    </section>
+    <aside class="tools-sidebar spatial-tools">
+      <div class="sidebar-title"><h2>在空间中定义坐标系</h2><span class="pill">右手正交</span></div>
+      <p class="small muted">选择原点、主轴上的一点，以及参考平面中的一点。三维点会固定在模型空间中。</p>
+      <div class="point-tools" id="sp-point-tools">
+        <div class="sp-point-row"><button class="point-tool" type="button" data-sp-point="origin"><span class="point-icon origin">O</span><span><strong>原点</strong><small data-sp-coordinate="origin">未选点</small></span></button></div>
+        <div class="sp-point-row"><button class="point-tool" type="button" data-sp-point="x"><span class="point-icon x">X</span><span><strong>X 方向参考点</strong><small data-sp-coordinate="x">未选点</small></span></button><button class="sign-button" type="button" data-sp-sign="x" title="反向 X 参考方向">±</button></div>
+        <div class="sp-point-row"><button class="point-tool" type="button" data-sp-point="y"><span class="point-icon y">Y</span><span><strong>Y 方向参考点</strong><small data-sp-coordinate="y">未选点</small></span></button><button class="sign-button" type="button" data-sp-sign="y" title="反向 Y 参考方向">±</button></div>
+        <div class="sp-point-row"><button class="point-tool" type="button" data-sp-point="z"><span class="point-icon z">Z</span><span><strong>Z 参考 / 校验点</strong><small data-sp-coordinate="z">可留空，自动推导</small></span></button><button class="sign-button" type="button" data-sp-sign="z" title="反向 Z 参考方向">±</button></div>
+      </div>
+      <label class="field-label" for="sp-pair">坐标轴建立方式</label><select id="sp-pair"><option value="xy">固定 X 主轴，用 Y 定平面</option><option value="xz">固定 X 主轴，用 Z 定平面</option><option value="yx">固定 Y 主轴，用 X 定平面</option><option value="yz">固定 Y 主轴，用 Z 定平面</option><option value="zx">固定 Z 主轴，用 X 定平面</option><option value="zy">固定 Z 主轴，用 Y 定平面</option></select>
+      <p class="small muted" id="sp-frame-info">尚未选齐参考点</p>
+      <div class="tool-actions"><button id="sp-undo" class="button secondary" type="button">撤销</button><button id="sp-clear" class="button secondary" type="button">清除当前点</button></div>
+      <details class="advanced" id="sp-edit" open>
+        <summary>XYZ 位置滑条与深度微调</summary>
+        <p class="small muted" id="sp-edit-target">先选中原点或一个参考点。滑条沿原模型 XYZ 移动，拖动即预览，松手自动保存。</p>
+        <div class="point-position-info" id="sp-position-info" hidden><strong>当前点的三维位置</strong><pre id="sp-position-values"></pre><p id="sp-position-hint" class="small muted"></p></div>
+        <div class="point-location-actions"><button id="sp-restore-pick" class="button secondary" type="button" disabled>恢复表面拾取点</button><button id="sp-center-origin" class="button secondary" type="button" disabled>原点放到参考中心 C</button></div>
+        <label class="check motion-toggle"><input id="sp-motion-guides" type="checkbox" checked>在当前点显示滑条移动方向</label>
+        <p class="small muted motion-help" id="sp-motion-hint">选中一个点后，查看彩色移动箭头，再对照目标位置拖动滑条。</p>
+        <div class="sp-sliders">
+          <div class="sp-slider-row motion-x"><label for="sp-x-range" class="axis-x">X</label><input id="sp-x-range" type="range" min="-1000" max="1000" step="1" value="0" disabled aria-label="沿原模型 X 移动" aria-describedby="sp-x-motion"><input id="sp-x" type="number" step="any" aria-label="原模型 X 坐标"><span class="sp-motion-description" id="sp-x-motion"></span></div>
+          <div class="sp-slider-row motion-y"><label for="sp-y-range" class="axis-y">Y</label><input id="sp-y-range" type="range" min="-1000" max="1000" step="1" value="0" disabled aria-label="沿原模型 Y 移动" aria-describedby="sp-y-motion"><input id="sp-y" type="number" step="any" aria-label="原模型 Y 坐标"><span class="sp-motion-description" id="sp-y-motion"></span></div>
+          <div class="sp-slider-row motion-z"><label for="sp-z-range" class="axis-z">Z</label><input id="sp-z-range" type="range" min="-1000" max="1000" step="1" value="0" disabled aria-label="沿原模型 Z 移动" aria-describedby="sp-z-motion"><input id="sp-z" type="number" step="any" aria-label="原模型 Z 坐标"><span class="sp-motion-description" id="sp-z-motion"></span></div>
+        </div>
+        <div class="sp-slider-options"><label for="sp-span">范围 ±<input id="sp-span" type="number" min="0.000000001" step="any" value="0.1"></label><button id="sp-recenter" class="text-button" type="button">滑条重新居中</button></div>
+        <button id="sp-whole-range" class="text-button" type="button">使用整机范围进行粗调</button>
+        <p class="small muted slider-help">范围使用模型单位。缩小范围可精调，重新居中后可继续移动；Esc 取消本次拖动。</p>
+        <button id="sp-update-position" class="button secondary" type="button">更新三维坐标</button>
+        <label class="field-label" for="sp-step">沿视线微调步长（模型单位）</label><input id="sp-step" type="number" min="0.000001" step="0.001" value="0.01"><div class="tool-actions"><button id="sp-nearer" class="button secondary" type="button">沿视线靠近</button><button id="sp-farther" class="button secondary" type="button">沿视线远离</button></div><label class="check"><input id="sp-allow-dark" type="checkbox">允许近黑表面（默认跳过黑色背景）</label><p class="small muted" id="sp-pick-info"></p>
+      </details>
+      <label class="field-label" for="sp-length">显示轴长（空值为自动）</label><input id="sp-length" type="number" min="0.000001" step="0.01" placeholder="自动">
+      <label class="check"><input id="sp-render-enabled" type="checkbox" checked> 应用后生成其他视角 RGB 验证图</label>
+      <div class="instruction-card"><strong>三维选点建议</strong><p>选 O → 选 X 方向点 → 选 Y 参考点，Z 按右手规则生成。点选模式下仍可拖动旋转。</p><p>主轴方向保持不变，第二条参考方向会正交化。玻璃、透明和漂浮区域可能有多重深度，请换视角校对，也可微调 XYZ。</p></div>
+    </aside>
+  </main>
+  <section class="results-panel spatial-results" id="sp-results">
+    <div class="result-intro"><div><span class="eyebrow">原模型坐标系</span><h1>当前坐标轴与验证结果</h1><p class="muted">选齐参考点后会在模型上显示坐标轴；应用后可导出双向变换矩阵。</p></div></div>
+    <div class="numeric-card spatial-live" id="sp-live" hidden><h2>实时轴预览</h2><pre id="sp-live-values"></pre></div>
+    <div class="job-card" id="sp-job"><span class="status-indicator"></span><div><strong id="sp-job-message">尚未应用坐标系</strong><p class="small muted" id="sp-job-detail">三维选点会自动保存。点击右上角应用坐标轴并验证。</p></div><progress id="sp-job-progress" hidden></progress></div>
+    <div class="message warning" id="sp-stale" hidden>当前参考点已修改，下面是上一次应用的结果。请重新应用坐标轴。</div>
+    <div id="sp-result-content" hidden><div class="result-summary"><article class="numeric-card"><h2>模型坐标下的原点与单位轴</h2><pre id="sp-axis-values"></pre></article><article class="numeric-card"><h2>标定坐标 → 模型坐标</h2><pre id="sp-transform"></pre><p class="small muted">p_model = R · p_axis + O。三列为 X/Y/Z，未改变模型尺度。</p></article></div><div class="downloads"><h2>下载</h2><div id="sp-downloads"></div></div><div class="result-warnings" id="sp-warnings"></div><section class="verification"><div class="sidebar-title"><h2>其他视角带轴验证图</h2><span id="sp-validation-count" class="muted small"></span></div><div class="verification-grid" id="sp-gallery"></div></section></div>
+  </section>
+  <script type="module" src="/model.js"></script>
+</body>
+</html>

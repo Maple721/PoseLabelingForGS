@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>GS 坐标轴标定</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 24V7m0 17h17M8 24l12-12" fill="none" stroke="currentColor" stroke-width="2.5"/><circle cx="8" cy="24" r="3" fill="currentColor"/></svg><div><strong>GS 坐标轴标定</strong><span id="scene-name">正在连接服务器…</span></div></div>
+    <nav class="tabs" aria-label="工作区"><a class="tab" href="/">三维模型 ↗</a><button class="tab active" id="annotation-tab" type="button">照片标注</button><button class="tab" id="results-tab" type="button">标定与验证 <span id="result-dot" class="result-dot" hidden></span></button></nav>
+    <div class="header-actions"><span id="save-status" role="status">正在加载</span><button class="button secondary" id="export-button" type="button">导出标注</button><button class="button primary" id="solve-button" type="button">求解并生成验证图 <span aria-hidden="true">↗</span></button></div>
+  </header>
+  <div id="message" class="message" role="alert" hidden></div>
+  <main id="annotation-panel" class="workspace">
+    <aside class="photo-sidebar">
+      <div class="sidebar-title"><h2>标注照片</h2><span id="view-count">—</span></div>
+      <p class="muted small">在不同视角中标记同一个原点</p>
+      <div id="view-list" class="view-list"></div>
+      <details class="add-view"><summary>添加其他照片</summary><select id="camera-select" aria-label="选择其他照片"></select><button id="add-view-button" class="button secondary" type="button">添加此视角</button></details>
+    </aside>
+    <section class="image-section">
+      <div class="image-heading"><div><span class="eyebrow">当前视角</span><h1 id="current-name">正在加载照片</h1></div><span id="image-size" class="muted small"></span></div>
+      <div class="canvas-wrap" id="canvas-wrap">
+        <canvas id="image-canvas" aria-label="点击照片标记原点和坐标轴" tabindex="0"></canvas>
+        <div class="canvas-empty" id="canvas-empty">正在加载 RGB 图像…</div>
+        <div class="canvas-hint" id="canvas-hint">先标记同一个物理原点 O</div>
+        <div class="canvas-bottom"><span id="cursor-coordinate">u — · v —</span><div class="zoom-controls"><button id="zoom-out" type="button" aria-label="缩小">−</button><span id="zoom-value">100%</span><button id="zoom-in" type="button" aria-label="放大">＋</button><button id="fit-button" type="button">适应窗口</button></div></div>
+      </div>
+      <div class="image-footer"><span>滚轮缩放 · 空格拖动平移 · 拖动圆点微调</span><div><button class="text-button" id="previous-view" type="button">← 上一张</button><button class="text-button" id="next-view" type="button">下一张 →</button></div></div>
+    </section>
+    <aside class="tools-sidebar">
+      <div class="sidebar-title"><h2>定义坐标轴</h2><span class="pill">右手系</span></div>
+      <p class="muted small">点击下方选择要标记的点，再在照片上点击。红 X、绿 Y、蓝 Z。</p>
+      <div class="point-tools" id="point-tools">
+        <button type="button" class="point-tool selected" data-tool="origin"><span class="point-icon origin">O</span><span><strong>原点</strong><small data-coordinates="origin">未标记</small></span><kbd>O</kbd></button>
+        <button type="button" class="point-tool" data-tool="x"><span class="point-icon x">X</span><span><strong>+X 方向</strong><small data-coordinates="x">未标记</small></span><kbd>X</kbd></button>
+        <button type="button" class="point-tool" data-tool="y"><span class="point-icon y">Y</span><span><strong>+Y 方向</strong><small data-coordinates="y">未标记</small></span><kbd>Y</kbd></button>
+        <button type="button" class="point-tool" data-tool="z"><span class="point-icon z">Z</span><span><strong>+Z 方向</strong><small data-coordinates="z">未标记</small></span><kbd>Z</kbd></button>
+      </div>
+      <label class="field-label" for="input-kind">方向标记方式</label>
+      <select id="input-kind"><option value="point">原点 → 正方向上的一点</option><option value="segment">在平行边上点起点、终点</option></select>
+      <p class="muted small" id="kind-help">方向点表示轴的正方向；各图可选择不同距离的点。</p>
+      <div class="tool-actions"><button class="button secondary" id="undo-button" type="button">撤销</button><button class="button secondary" id="clear-button" type="button">清除当前点</button></div>
+      <label class="check"><input id="auto-next" type="checkbox" checked> 标完后自动选择下一根轴</label>
+      <details class="advanced"><summary>精确坐标与求解选项</summary>
+        <div class="coordinate-inputs"><label>u <input id="coordinate-u" type="number" step="0.1"></label><label>v <input id="coordinate-v" type="number" step="0.1"></label><button id="apply-coordinate" type="button" class="button secondary">更新点</button></div>
+        <label class="field-label" for="calibration-mode">标定模式</label>
+        <select id="calibration-mode"><option value="directions">轴方向标定</option><option value="endpoints">同一物理端点对应</option></select>
+        <p class="muted small">端点模式要求各图标记同一个物理端点。</p>
+        <label class="check"><input id="render-enabled" type="checkbox" checked> 同时生成其他视角验证图</label>
+      </details>
+      <div class="instruction-card"><strong>标注建议</strong><p>选 3–4 张视角差明显的照片。至少在两张图中标同一个原点，并分别约束两根轴；第三轴可由右手规则补齐。</p><p>只标看得准的方向。参考边不经过原点时，使用“平行边”方式。</p></div>
+      <p class="small muted shortcut-note">O / X / Y / Z 选点 · 方向键微调<br>Shift + 方向键移动 10 像素 · ⌘/Ctrl Z 撤销</p>
+    </aside>
+  </main>
+  <main id="results-panel" class="results-panel" hidden>
+    <section class="result-intro"><div><span class="eyebrow">模型坐标系</span><h1>标定结果与视角验证</h1><p class="muted">检查原点位置、轴的正方向，以及它们在其他视角下的投影。</p></div><button class="button secondary" id="back-to-annotation" type="button">返回修改标注</button></section>
+    <div class="job-card" id="job-card" role="status"><span class="status-indicator"></span><div><strong id="job-message">尚未求解</strong><p class="small muted" id="job-detail">完成照片标注后，点击右上角求解。</p></div><progress id="job-progress" max="1" value="0" hidden></progress></div>
+    <div class="message warning" id="stale-warning" hidden>当前标注已修改。下面显示的是上一次求解结果，请重新求解以应用最新标注。</div>
+    <div id="result-content" hidden>
+      <section class="result-summary"><article class="numeric-card"><h2>原点与单位轴</h2><div id="axis-values"></div><p id="reprojection" class="small muted"></p></article><article class="numeric-card"><h2>标定坐标 → 原模型坐标</h2><pre id="transform-value"></pre><p class="small muted">p_model = R · p_axis + O<br>矩阵三列依次为 +X、+Y、+Z，长度使用原模型单位。</p></article></section>
+      <div id="result-warnings" class="result-warnings"></div>
+      <section class="downloads"><h2>下载坐标系</h2><div id="download-links"></div></section>
+      <section class="verification"><div class="sidebar-title"><h2>其他视角验证</h2><span id="verification-count" class="muted small"></span></div><p class="small muted">箭头始终可见：红 X、绿 Y、蓝 Z。点击图像放大；采集视角可打开原始 RGB 与 GS 的对比。</p><div id="verification-grid" class="verification-grid"></div></section>
+      <section class="input-checks"><h2>标注视角回投影</h2><p class="small muted">空心点为标注，实心箭头为拟合坐标轴。</p><a id="input-checks-link" target="_blank" rel="noopener"><img id="input-checks-image" alt="标注视图的坐标轴回投影"></a></section>
+    </div>
+  </main>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

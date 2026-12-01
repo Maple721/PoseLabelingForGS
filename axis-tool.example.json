@@ -1,0 +1,7 @@
+{
+  "schema_version": 1,
+  "dataset": "data/example_scene",
+  "model": null,
+  "images": "images",
+  "python": "python3"
+}

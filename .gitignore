@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+.venv/
+outputs/
+*.egg-info/
+.pytest_cache/
+axis-tool.local.json
+data/
+.env
+.env.*
+!.env.example
+.DS_Store
+.idea/
+.vscode/
+
